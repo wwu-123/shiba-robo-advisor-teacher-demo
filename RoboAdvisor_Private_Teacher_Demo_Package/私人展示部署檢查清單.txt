@@ -1,0 +1,10 @@
+老師專用私人展示部署檢查清單
+[ ] GitHub Repository 設為 Private。
+[ ] Streamlit Sharing 設為 Only specific people can view this app。
+[ ] 只邀請老師需要的電子郵件；不要把老師加成 GitHub 協作者。
+[ ] 未上傳原始 TEJ Excel、帳號密碼或不必要檔案。
+[ ] 已確認課程／TEJ 授權允許把整理後資料部署到雲端供老師展示。
+[ ] 已以未受邀瀏覽器／無痕模式測試拒絕存取。
+[ ] 已使用老師受邀帳號測試問卷、模型結果、回測及備份下載。
+[ ] 確認問卷與回測紀錄不會寫入共用伺服器資料夾。
+[ ] 確認 Streamlit 工作區 App Analytics 的其他 App 權限影響。

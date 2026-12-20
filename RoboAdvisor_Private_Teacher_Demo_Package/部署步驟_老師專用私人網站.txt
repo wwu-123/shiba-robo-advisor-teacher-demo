@@ -1,0 +1,13 @@
+老師專用私人網站部署步驟
+
+1. GitHub 建立 Private Repository，不可選 Public。
+2. 將本部署資料夾全部上傳到 Repository 根目錄。
+3. 開啟 https://share.streamlit.io/，用 GitHub 登入並連結 Private Repository。
+4. Create app，選擇 Repository、main branch、app.py，Python 3.12，按 Deploy。
+5. 部署完成後進 App settings → Sharing。
+6. Who can view this app 選 Only specific people can view this app。
+7. 輸入老師的登入電子郵件並邀請。
+8. 將 Streamlit 網址寄給老師。老師需使用受邀帳號登入。
+9. 用未受邀的瀏覽器／無痕視窗測試，確認 App 不可被未授權者開啟。
+
+注意：Streamlit Community Cloud 一個帳號同時只允許一個 Private App。邀請 Viewer 會讓他取得工作區 App Analytics 可見權限；先檢查同一工作區是否有其他不希望 Viewer 看到分析資料的 App。TEJ 資料會上傳到雲端主機供運算，請確認學校或 TEJ 授權條款允許此類課程展示。
