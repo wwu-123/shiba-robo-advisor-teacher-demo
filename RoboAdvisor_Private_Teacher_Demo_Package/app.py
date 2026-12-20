@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Robo-Advisor Final Project v2.3.3: Shiba assistant, calm UI, and animated calculation panels."""
+"""Robo-Advisor Private Teacher Demo v2.3.4: explicit CJK chart fonts and one-click run history."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 import sklearn
 
 import robo_core as core
-from chart_fonts import configure_chinese_font
+from chart_fonts import configure_chinese_font, apply_chinese_font, font_status
 
 # Set a Traditional Chinese font globally before any Matplotlib figure is created.
 CHINESE_FONT_NAME = configure_chinese_font()
@@ -155,7 +155,7 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 if CHINESE_FONT_NAME is None:
-    st.warning("這台電腦目前找不到可用的中文字型，圖表中的中文可能會顯示成方框。Windows 建議確認已安裝「微軟正黑體（Microsoft JhengHei）」，安裝後重新啟動本系統即可。")
+    st.warning("圖表中文字型尚未載入。請確認部署套件 packages.txt 已安裝 fonts-noto-cjk，然後在 Streamlit Cloud 執行 Reboot app 重新建置。")
 
 @st.cache_data(show_spinner=False)
 def load_default_dataset(path: str):
@@ -183,9 +183,11 @@ def _json_default(value):
 
 
 def list_saved_runs():
-    """Local desktop history only. Public deployments never read shared server folders."""
-    if PRIVATE_DEMO:
-        return []
+    """List one-click saved runs in the private demo workspace.
+
+    Community Cloud local storage is temporary; the UI also offers a ZIP backup.
+    The private app should only be shared with the teacher and project owner.
+    """
     records = []
     if not SAVED_RUNS_DIR.exists():
         return records
@@ -200,12 +202,15 @@ def list_saved_runs():
 
 
 def save_run_snapshot(run_id: str, config: dict, bt: dict, elapsed_seconds: float = 0.0) -> Path:
-    """Save a local snapshot in desktop mode only; public mode must not write user data to shared disk."""
-    if PRIVATE_DEMO:
-        raise RuntimeError("私人雲端展示版不會把個人問卷或回測紀錄寫入共用伺服器，請使用下載備份功能。")
+    """Save one-click replay history in the app workspace.
+
+    In the private teacher demo, only invited viewers can access the app. Saved
+    histories are shared among those authorized viewers and may be cleared when
+    Community Cloud rebuilds or restarts the app; download ZIP for durable backup.
+    """
     SAVED_RUNS_DIR.mkdir(parents=True, exist_ok=True)
     saved_at = datetime.now().astimezone()
-    folder_name = f"{saved_at.strftime('%Y%m%d_%H%M%S')}_{run_id[:8]}"
+    folder_name = f"{saved_at.strftime('%Y%m%d_%H%M%S_%f')}_{run_id[:8]}"
     folder = SAVED_RUNS_DIR / folder_name
     folder.mkdir(parents=True, exist_ok=False)
 
@@ -501,6 +506,7 @@ def fig_cumulative(bt):
     ax.grid(alpha=.25)
     ax.legend(ncol=4)
     fig.tight_layout()
+    apply_chinese_font(fig)
     return fig
 
 
@@ -515,7 +521,7 @@ def require_completed_questionnaire():
     st.write("我們先聊聊你的生活、用錢習慣和面對漲跌時的感受。沒有標準答案，也不用有投資經驗，照平常的自己回答就好。")
     st.markdown('<div class="assistant-note"><strong>柴柴：</strong>放心，我不會考你金融知識！大約 2～3 分鐘，回答 9 個小問題，我就能先幫你整理投資方向。</div>', unsafe_allow_html=True)
     if PRIVATE_DEMO:
-        st.caption("隱私小提醒：不需要填姓名、身分證字號、銀行帳號或聯絡方式。問卷答案只用於目前這次瀏覽操作，不會寫入所有訪客共用的紀錄資料夾；重新整理或關閉頁面後，這次問卷狀態就會清除。")
+        st.caption("隱私小提醒：不需要填姓名、身分證字號、銀行帳號或聯絡方式。問卷答案只用來產生這次投資整理；若按下保存，紀錄會留在老師專用的私人網站，所有受邀使用者都可能看到。")
 
     # Returning users can restore a saved run before answering the onboarding form again.
     first_page_saved = list_saved_runs()
@@ -776,6 +782,11 @@ with tabs[0]:
 
 with tabs[1]:
     st.subheader("我們參考了哪些投資資料？")
+    _font_info = font_status()
+    if _font_info["ready"]:
+        st.caption(f"圖表字型已就緒：{_font_info['family']}")
+    else:
+        st.warning("圖表中文字型還沒準備好。雲端會從 packages.txt 安裝 Noto CJK；若仍缺字，請重新 Reboot app。")
     q1,q2,q3,q4 = st.columns(4)
     q1.metric("共同可比較交易日",f"{len(returns):,}")
     q2.metric("起始日期",str(returns.index.min().date()))
@@ -832,6 +843,7 @@ with tabs[2]:
         ax.set_ylabel("模型估計的年化漲跌幅（%）")
         ax.set_title("模型對各 ETF 的估計")
         ax.grid(axis="y",alpha=.25)
+        apply_chinese_font(fig)
         st.pyplot(fig,use_container_width=True)
         plt.close(fig)
         st.download_button("下載模型估計明細 CSV",pred_view.to_csv(index=False).encode("utf-8-sig"),"latest_ai_views.csv","text/csv")
@@ -874,7 +886,7 @@ with tabs[3]:
         ax.bar(x,w_mpt*100,width,label="依問卷調整")
         ax.bar(x+width,w_ai_bl*100,width,label="模型輔助")
         ax.set_xticks(x,assets,rotation=20); ax.set_ylabel("資金比例（%）"); ax.legend(); ax.grid(axis="y",alpha=.25)
-        fig.tight_layout(); st.pyplot(fig,use_container_width=True); plt.close(fig)
+        fig.tight_layout(); apply_chinese_font(fig); st.pyplot(fig,use_container_width=True); plt.close(fig)
     with col2:
         ef_vol,ef_ret=core.efficient_frontier(mu,cov,max_weight,equity_mask=equity_mask,equity_bounds=equity_bounds)
         fig,ax=plt.subplots(figsize=(8,4))
@@ -882,7 +894,7 @@ with tabs[3]:
         ax.scatter(st_mpt["年化預期波動"]*100,st_mpt["年化預期報酬"]*100,marker="*",s=150,label="依問卷調整")
         ax.scatter(st_bl["年化預期波動"]*100,st_bl["年化預期報酬"]*100,marker="D",s=70,label="模型輔助")
         ax.set_xlabel("可能的年起伏（%）"); ax.set_ylabel("估計年報酬（%）"); ax.legend(); ax.grid(alpha=.25)
-        fig.tight_layout(); st.pyplot(fig,use_container_width=True); plt.close(fig)
+        fig.tight_layout(); apply_chinese_font(fig); st.pyplot(fig,use_container_width=True); plt.close(fig)
     bl_details=pd.DataFrame({"ETF":assets,"歷史平均年化報酬":mu,"市場均衡報酬 Π":pi,"AI View Q":ai_q,
                              "BL 後驗報酬":bl_mu,"AI View Omega(調整後)":np.diag(ai_omega_current)})
     with st.expander("想看更詳細的計算內容？（進階說明）"):
@@ -996,17 +1008,17 @@ with tabs[4]:
         perf=bt["performance"].copy()
         strategy_names = {"1/N 等權":"平均分配", "MPT":"依歷史風險調整", "BL-動能觀點":"加入市場趨勢判斷", "AI＋BL":"模型輔助配置"}
         perf_display = perf.rename(index=strategy_names, columns={
-            "累積報酬率":"這段期間資產增加／減少", "年化報酬率":"平均每年變化", "年化波動率":"每年起伏程度",
+            "累積報酬率":"累積報酬率（整段期間）", "年化報酬率":"平均每年變化", "年化波動率":"每年起伏程度",
             "Sharpe Ratio":"風險調整後表現", "最大回撤":"曾經最深下跌", "平均單邊換手率":"平均調整幅度",
             "累計交易成本率":"估計交易成本", "交易日數":"模擬交易日數",
             "累積報酬率_未扣成本":"未扣成本的資產變化", "年化報酬率_未扣成本":"未扣成本的年化變化",
             "Sharpe_未扣成本":"未扣成本的風險調整表現", "成本拖累_累積報酬差":"成本造成的差異"
         })
-        pct_cols=["這段期間資產增加／減少","平均每年變化","每年起伏程度","曾經最深下跌","平均調整幅度","估計交易成本",
+        pct_cols=["累積報酬率（整段期間）","平均每年變化","每年起伏程度","曾經最深下跌","平均調整幅度","估計交易成本",
                   "未扣成本的資產變化","未扣成本的年化變化","成本造成的差異"]
         st.write("**四種方式放在同一段歷史期間比較**")
         st.dataframe(perf_display.style.format({c:"{:.1%}" for c in pct_cols if c in perf_display.columns}|{"風險調整後表現":"{:.2f}","未扣成本的風險調整表現":"{:.2f}","模擬交易日數":"{:.0f}"}),use_container_width=True)
-        st.caption("例如『這段期間資產增加 20%』，代表模擬期間結束時，資產比一開始多了約 20%；這不是每年都會增加 20%。")
+        st.caption("這是整段回測期間的累積報酬率：+20% 代表期末資產比一開始增加約 20%；-20% 代表資產減少約 20%。它不是每年報酬率，也不是期末剩餘資產比例。")
         if not bt.get("signal_eval",pd.DataFrame()).empty:
             signal_eval=bt["signal_eval"]
             with st.expander("模型每次判斷的紀錄（進階）"):
@@ -1045,134 +1057,86 @@ with tabs[4]:
         st.info("還沒有開始模擬。按下上方按鈕後，系統會用歷史資料一段一段往前測試，並整理出績效和每次買賣明細。")
 
 with tabs[5]:
-    if PRIVATE_DEMO:
-        st.subheader("把這次結果帶走，下次也能重新跑")
-        st.write("私人展示版不會把每位使用者的問卷或回測紀錄存進共用伺服器。完成模擬後，可以把備份下載到自己的電腦；下次回來再匯入設定 JSON，就能用網站目前的固定資料重新計算。")
-        bt = st.session_state.get("bt_result")
-        current_result_matches = bt is not None and st.session_state.get("bt_config_id") == config_id
-        if current_result_matches:
-            st.success(f"這次結果已準備好，設定編號：{config_id[:8]}")
-            st.caption(f"投資風格：{profile['type']}｜試算金額：NT${initial_capital:,.0f}｜再平衡：每{'季' if rebalance == '季' else '月'}")
-            repro_payload = st.session_state.get("last_reproducibility_payload", {
-                "run_id": config_id, "config": current_config,
-                "performance": bt["performance"].to_dict(orient="index")
-            })
-            backup_bytes = make_public_run_backup_zip(config_id, current_config, bt, repro_payload,
-                                                       st.session_state.get("bt_elapsed", 0.0))
-            st.download_button("⬇️ 下載本次完整備份（設定＋績效＋交易紀錄）", data=backup_bytes,
-                               file_name=f"RoboAdvisor_Run_Backup_{config_id[:8]}.zip",
-                               mime="application/zip", type="primary", use_container_width=True)
-            st.download_button("下載可重跑的設定 JSON",
-                               data=json.dumps(repro_payload, ensure_ascii=False, indent=2, default=str).encode("utf-8-sig"),
-                               file_name="backtest_reproducibility.json", mime="application/json",
-                               use_container_width=True)
-            st.caption("備份只會下載到你的裝置，不會留在所有訪客共用的伺服器資料夾。請自行保存 ZIP 或 JSON。")
-        else:
-            st.info("先到「過去表現」完成一次模擬，這裡就會出現下載備份的按鈕。")
+    st.subheader("保存這次結果，下次一鍵重跑")
+    st.write("不用抄設定、也不用自己整理檔案。完成模擬後按一下保存，下次開啟網站就能從清單選回來，再跑一次。")
+    bt = st.session_state.get("bt_result")
+    current_result_matches = bt is not None and st.session_state.get("bt_config_id") == config_id
 
-        st.divider()
-        st.markdown("### 以前有下載過設定嗎？")
-        st.caption("選擇之前下載的 backtest_reproducibility.json，柴柴會先檢查內容，再還原問卷與模擬條件。網站仍固定使用內建 TEJ 資料，不接受價格 CSV 上傳。")
-        st.file_uploader("匯入之前的設定備份（僅接受 JSON）", type=["json"], key="public_settings_restore_upload",
-                         help="只會讀取問卷答案及模型設定，不會執行檔案中的程式，也不會把它存到伺服器。")
+    if current_result_matches:
+        st.success(f"這次結果已準備好，設定編號：{config_id[:8]}")
+        st.caption(f"投資風格：{profile['type']}｜試算金額：NT${initial_capital:,.0f}｜再平衡：每{'季' if rebalance == '季' else '月'}")
+        if st.button("📌 保存這次結果（下次可一鍵重跑）", type="primary", use_container_width=True):
+            try:
+                saved_folder = save_run_snapshot(config_id, st.session_state.get("bt_config", current_config),
+                                                 bt, st.session_state.get("bt_elapsed", 0.0))
+                st.session_state["last_saved_run_path"] = str(saved_folder)
+                st.session_state["last_saved_run_id"] = config_id
+                st.success("保存好了！下次可以直接從紀錄清單選擇這一筆。")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"保存時遇到問題：{exc}。你仍然可以下載完整備份保存。")
+
+        last_saved_path = st.session_state.get("last_saved_run_path")
+        if last_saved_path and Path(last_saved_path).exists():
+            zip_name = f"RoboAdvisor_Run_Backup_{st.session_state.get('last_saved_run_id', config_id)[:8]}.zip"
+            st.download_button("⬇️ 下載完整備份（設定＋績效＋交易紀錄）",
+                               data=make_run_backup_zip(last_saved_path), file_name=zip_name,
+                               mime="application/zip", use_container_width=True)
+    else:
+        st.info("先到「過去表現」完成一次模擬，這裡就會出現保存按鈕。")
+
+    st.divider()
+    st.markdown("### 之前保存的紀錄")
+    saved_records = list_saved_runs()
+    if saved_records:
+        if PRIVATE_DEMO:
+            st.caption("這是老師專用私人網站，獲准進入網站的人都可能看到這份紀錄清單。雲端重新部署或重啟時，暫存紀錄可能清空；重要結果請下載 ZIP 備份。")
+        else:
+            st.caption("紀錄會保存在這個專案資料夾的 saved_runs 裡。只要不要刪掉這個資料夾，下次開啟仍然找得到。")
+        show_records = [{
+            "保存時間": str(rec.get("saved_at", ""))[:19].replace("T", " "),
+            "投資風格": rec.get("investor_type", "未分類"),
+            "試算金額": f"NT${float(rec.get('initial_capital_twd', 0) or 0):,.0f}",
+            "設定編號": str(rec.get("run_id", ""))[:8],
+        } for rec in saved_records]
+        st.dataframe(pd.DataFrame(show_records), use_container_width=True, hide_index=True)
+        backup_idx = st.selectbox("選一筆以前的紀錄", range(len(saved_records)),
+                                  format_func=lambda i: saved_run_label(saved_records[i]), key="saved_backup_selector")
+        chosen_record = saved_records[int(backup_idx)]
+        c1, c2 = st.columns(2)
+        with c1:
+            st.button("↻ 套用設定並重新跑一次", type="primary", use_container_width=True,
+                      on_click=apply_saved_run, args=(chosen_record["folder"],), key="replay_saved_from_results")
+        with c2:
+            st.download_button("下載這筆完整備份", data=make_run_backup_zip(chosen_record["folder"]),
+                               file_name=f"RoboAdvisor_Run_Backup_{str(chosen_record.get('run_id','backup'))[:8]}.zip",
+                               mime="application/zip", use_container_width=True)
+    else:
+        st.info("目前還沒有保存過的紀錄。完成回測後，按上方的保存按鈕就會建立第一筆。")
+
+    with st.expander("網站重新部署後，想還原之前下載的設定？"):
+        st.caption("平常不需要使用這個功能。只有當雲端重啟後紀錄清單消失，才需要匯入之前備份的設定 JSON。")
+        st.file_uploader("匯入之前的設定備份（JSON）", type=["json"], key="public_settings_restore_upload",
+                         help="只會讀取問卷答案及模擬設定，不會執行檔案中的程式。")
         if st.session_state.get("restore_message"):
             st.success(st.session_state.pop("restore_message"))
-        with st.expander("想知道私人展示版如何保護你的資料？"):
-            st.markdown("""
-            - 不需要建立帳號，也不會要求姓名、電話、身分證字號、銀行帳號或券商帳號。
-            - 問卷答案只在目前瀏覽 session 中運作，不寫入共用的 `saved_runs` 資料夾。
-            - 關閉或重新整理頁面後，當次 session 狀態可能重置；需要保存時請下載備份。
-            - 固定 ETF 資料與模型快取供網站運算使用，但不會提供原始價格 CSV 上傳入口。
-            - 請勿在問卷或任何文字欄位輸入可識別身分的敏感資訊。
-            """)
-        with st.expander("想了解這份備份會保存什麼？（進階說明）"):
-            st.json({
-                "設定編號": config_id,
-                "資料期間": f"{returns.index.min().date()} ～ {returns.index.max().date()}",
-                "投資風格": profile["type"],
-                "固定 ETF": assets,
-                "模型": "RandomForestRegressor + HistGradientBoostingRegressor",
-                "資料 SHA-256": data_hash,
-                "程式版本": "Robo-Advisor Private Teacher Demo",
-                "說明": "完整設定與輸出包含於下載的 JSON / ZIP，不在公開伺服器保存個人紀錄。"
-            })
-    else:
-        st.subheader("把這次結果存起來，下次可以直接重做")
-        st.write("不用自己抄設定，也不用記得模型參數。完成一次模擬後，按一下保存；下次開啟系統，就能從左側選回這份紀錄。")
+        if st.session_state.get("public_settings_restore_error"):
+            st.error(st.session_state.pop("public_settings_restore_error"))
 
-        bt = st.session_state.get("bt_result")
-        current_result_matches = bt is not None and st.session_state.get("bt_config_id") == config_id
-        if current_result_matches:
-            st.success(f"目前有一份可保存的結果，設定編號：{config_id[:8]}")
-            st.caption(f"投資風格：{profile['type']}｜試算金額：NT${initial_capital:,.0f}｜再平衡：每{'季' if rebalance == '季' else '月'}")
-            if st.button("📌 保存這次結果（下次可一鍵重跑）", type="primary", use_container_width=True):
-                try:
-                    saved_folder = save_run_snapshot(config_id, st.session_state.get("bt_config", current_config),
-                                                     bt, st.session_state.get("bt_elapsed", 0.0))
-                    st.session_state["last_saved_run_path"] = str(saved_folder)
-                    st.session_state["last_saved_run_id"] = config_id
-                    st.rerun()
-                except FileExistsError:
-                    st.error("這份紀錄的資料夾已存在，請再按一次保存，系統會以新的時間建立紀錄。")
-                except Exception as exc:
-                    st.error(f"保存時遇到問題：{exc}")
+    with st.expander("想知道這份紀錄會保存什麼？（進階說明）"):
+        st.json({
+            "設定編號": config_id,
+            "資料期間": f"{returns.index.min().date()} ～ {returns.index.max().date()}",
+            "投資風格": profile["type"],
+            "固定 ETF": assets,
+            "模型": "RandomForestRegressor + HistGradientBoostingRegressor",
+            "資料 SHA-256": data_hash,
+            "程式版本": "Robo-Advisor Private Teacher Demo",
+            "說明": "保存項目包括問卷答案、模型設定、績效比較、交易明細與模型紀錄。",
+        })
 
-            last_saved_path = st.session_state.get("last_saved_run_path")
-            if last_saved_path and Path(last_saved_path).exists():
-                zip_name = f"RoboAdvisor_Run_Backup_{st.session_state.get('last_saved_run_id', config_id)[:8]}.zip"
-                st.download_button("⬇️ 下載完整備份（設定＋績效＋交易紀錄）",
-                                   data=make_run_backup_zip(last_saved_path), file_name=zip_name,
-                                   mime="application/zip", use_container_width=True)
-                st.caption("完整備份可以留在自己的電腦，也可以交給組員或老師查看。裡面有這次的設定、績效、買賣明細和模型估計紀錄。")
-        else:
-            st.info("先到「過去表現」完成一次模擬，這裡就會出現保存按鈕。")
-
-        st.divider()
-        st.markdown("### 之前保存的紀錄")
-        saved_records = list_saved_runs()
-        if saved_records:
-            st.caption("紀錄會保存在這個專案資料夾的 saved_runs 裡。只要不要刪掉這個資料夾，下次開啟仍然找得到。")
-            show_records = []
-            for rec in saved_records:
-                show_records.append({
-                    "保存時間": str(rec.get("saved_at", ""))[:19].replace("T", " "),
-                    "投資風格": rec.get("investor_type", "未分類"),
-                    "試算金額": f"NT${float(rec.get('initial_capital_twd', 0) or 0):,.0f}",
-                    "設定編號": str(rec.get("run_id", ""))[:8],
-                })
-            st.dataframe(pd.DataFrame(show_records), use_container_width=True, hide_index=True)
-            st.info("想重跑其中一筆：到左側「你的設定」→「之前保存的結果」，選擇紀錄後按「套用並重新跑一次」。系統會自動帶回當時的問卷答案和設定。")
-            backup_idx = st.selectbox("要下載哪一份舊紀錄？", range(len(saved_records)),
-                                      format_func=lambda i: saved_run_label(saved_records[i]), key="saved_backup_selector")
-            selected_backup_folder = saved_records[int(backup_idx)]["folder"]
-            selected_backup_id = str(saved_records[int(backup_idx)].get("run_id", "backup"))[:8]
-            st.download_button("下載選取紀錄的完整備份", data=make_run_backup_zip(selected_backup_folder),
-                               file_name=f"RoboAdvisor_Run_Backup_{selected_backup_id}.zip",
-                               mime="application/zip", use_container_width=True)
-        else:
-            st.info("目前還沒有保存過的紀錄。完成回測後，按上方的保存按鈕就會建立第一筆。")
-
-        with st.expander("想了解這份紀錄會保存什麼？（進階說明）"):
-            reproducibility = {
-                "data_source":data_source,"data_sha256":data_hash,"return_field":"TEJ報酬率(小數)",
-                "investor_profile":profile,"investor_questionnaire_answers":st.session_state.get("profile_answers", {}),
-                "assets":assets,"asset_classes":{a:("equity" if a in EQUITY_TICKERS else "bond") for a in assets},
-                "questionnaire_equity_bounds":list(equity_bounds),"equity_mask":equity_mask.astype(int).tolist(),
-                "sample_start":str(returns.index.min().date()),"sample_end":str(returns.index.max().date()),
-                "training_window":int(training_window),"horizon":int(horizon),"rebalance":rebalance,
-                "transaction_cost_bps":float(transaction_cost_bps),"initial_capital_twd":float(initial_capital),
-                "max_weight":float(max_weight),"risk_aversion_gamma":float(gamma),"tau":float(tau),
-                "random_state":int(random_seed),"model":"RandomForestRegressor + HistGradientBoostingRegressor",
-                "sklearn_version":sklearn.__version__,"risk_free_data_sha256":rf_data_hash,
-                "python_version":platform.python_version(),"pandas_version":pd.__version__,"numpy_version":np.__version__,
-                "robo_core_sha256":core.sha256_file(BASE_DIR / "robo_core.py"),
-                "app_sha256":core.sha256_file(BASE_DIR / "app.py"),
-            }
-            st.json(reproducibility)
-
-        st.caption("小提醒：同一份備份在相同版本的程式、資料與套件環境下，才能做最嚴格的一致性核對。如果之後更新了資料或程式，系統會提醒你版本不同。")
 st.divider()
 if PRIVATE_DEMO:
-    st.caption("老師專用私人展示版｜這是課程研究與投資教育模擬工具，不會連接券商或替你下單，也不保證獲利。問卷答案只在當次瀏覽 session 使用；請勿輸入姓名、身分證字號、銀行或券商帳號等敏感資訊。")
+    st.caption("老師專用私人展示版｜這是課程研究與投資教育模擬工具，不會連接券商或替你下單，也不保證獲利。只有受邀使用者能進入；按下保存的模擬紀錄會出現在私人網站的紀錄清單，請勿輸入姓名、身分證字號、銀行或券商帳號等敏感資訊。")
 else:
     st.caption("這是課程研究與投資認識工具，不會連接券商或替你下單，也不保證獲利。投資前請先留好生活費與緊急預備金；如果對任何標的不熟悉，先了解再決定。")
