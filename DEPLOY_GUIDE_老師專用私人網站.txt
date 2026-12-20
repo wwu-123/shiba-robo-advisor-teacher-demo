@@ -1,0 +1,35 @@
+老師專用私人網站部署步驟（GitHub Private + Streamlit Private App）
+
+準備：需有自己的 GitHub 帳號及 Streamlit Community Cloud 帳號。部署者必須是 GitHub Repository 管理員。
+
+A. GitHub
+1. 登入 GitHub，建立新 Repository，例如 shiba-robo-advisor-teacher-demo。
+2. Visibility 一定選 Private，不要選 Public。
+3. 將本資料夾所有內容上傳到 Repository 根目錄。
+4. 確認 app.py、robo_core.py、chart_fonts.py、requirements.txt、data/ 及 shiba_assistant.webp 都有上傳。
+5. 不要加入原始 TEJ Excel、帳號密碼或其他不必要檔案。
+
+B. Streamlit Community Cloud
+1. 前往 https://share.streamlit.io/，使用 GitHub 登入。
+2. 在 Linked accounts 連結 GitHub，授權存取 Private Repository。
+3. 點 Create app → Yup, I have an app。
+4. 選擇 Repository、main branch、app.py。
+5. Python version 選 3.12，按 Deploy。
+6. 部署完成後開啟 App settings → Sharing。
+7. Who can view this app 選 Only specific people can view this app。
+8. 輸入老師用來登入的電子郵件，按 Invite／Save。
+9. 將 Streamlit 網址提供給老師。老師必須用受邀電子郵件對應的 Google 帳號登入，或使用寄到該信箱的一次性登入連結。
+
+C. 驗收
+1. 確認 GitHub Repository 仍為 Private。
+2. 確認 Streamlit Sharing 仍為 Only specific people can view this app。
+3. 以未受邀的瀏覽器／無痕視窗測試，確認無法開啟 App。
+4. 用老師受邀帳號測試：能填問卷、產生結果、跑回測及下載備份。
+5. 不要將老師設為 GitHub 協作者；只需在 Streamlit 加為 Viewer。
+
+注意
+- Streamlit Community Cloud 每個帳號目前同時只允許一個 Private App。
+- Viewer 可查看相關 App Analytics；受邀者還可能看到該工作區所有 Public Apps 的分析資料。部署前檢查工作區。
+- 私人 App 仍會把程式與 data/ 內的資料部署到 Streamlit 雲端主機，請確認課程／TEJ 授權允許此類雲端處理與教師展示。
+- 問卷答案及回測暫存不寫進共用 saved_runs；頁面重整或關閉後 session 可能重置。使用者可下載 ZIP／JSON 備份。
+- 本網站只供課程研究及投資教育模擬，不連接券商、不會真實下單，也不保證獲利。
